@@ -7,14 +7,10 @@ class Registry<T : Resource> (/*val type: Class<T>, */val registryName: String) 
   var lazyRegistry : Boolean = false
 
   fun registerResource(resourceName: String, resource: T?) : ResourceHandle<T>? {
-    if (resource as? T == null /*|| !type.isInstance(resource) && resource != null*/) {
-      throw IllegalArgumentException("Resource '$resourceName' is not of type ${/*type.name*/0} but of type ${resource?.javaClass?.name}!")
-      return null
-    }
     if (resourceMap.containsKey(resourceName)) {
-      resourceMap[resourceName]?.resource = resource as?T
+      resourceMap[resourceName]?.resource = resource
     } else {
-      resourceMap[resourceName] = ResourceHandle(resource as? T, this, resourceName)
+      resourceMap[resourceName] = ResourceHandle(resource, this, resourceName)
     }
     return resourceMap[resourceName]
   }
