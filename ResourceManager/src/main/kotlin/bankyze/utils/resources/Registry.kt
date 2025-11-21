@@ -6,13 +6,13 @@ class Registry<T : Resource> (/*val type: Class<T>, */val registryName: String) 
   private val resourceMap: MutableMap<String, ResourceHandle<T>> = ConcurrentHashMap()
   var lazyRegistry : Boolean = false
 
-  fun registerResource(resourceName: String, resource: T?) : ResourceHandle<T>? {
+  fun registerResource(resourceName: String, resource: T?) : Registry<T> {
     if (resourceMap.containsKey(resourceName)) {
       resourceMap[resourceName]?.resource = resource
     } else {
       resourceMap[resourceName] = ResourceHandle(resource, this, resourceName)
     }
-    return resourceMap[resourceName]
+    return this
   }
 
   @Deprecated("Use getHandle() instead")
