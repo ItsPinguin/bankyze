@@ -50,20 +50,28 @@ object ResourceManager : Cleanable {
     }
   }
 
-  fun <T : Resource> getHandle(namespace: String, registryName: String, resourceName: String) : ResourceHandle<T>? {
+  fun <T : Resource> getHandle(namespace: String, registryName: String, resourceName: String, type: Class<T>? = null) : ResourceHandle<T>? {
     @Suppress("UNCHECKED_CAST")
     return this.getRegistry<T>(namespace, registryName)?.getHandle(resourceName)
   }
 
-  fun <T : Resource> getHandle(resourcePath: String) : ResourceHandle<T>? {
+  fun <T : Resource> getHandle(resourcePath: String, type: Class<T>? = null) : ResourceHandle<T>? {
     return try {
       val path = parseResourcePath(resourcePath)
       @Suppress("UNCHECKED_CAST")
-      this.getHandle(path[0], path[1], path[2])
+      this.getHandle(path[0], path[1], path[2], type)
     } catch (e: IllegalArgumentException) {
       e.printStackTrace()
       null
     }
+  }
+
+  inline fun <reified T : Resource> getHandleReified(resourcePath: String) : ResourceHandle<T>? {
+    return getHandle(resourcePath, T::class.java)
+  }
+
+  inline fun <reified T : Resource> getHandleReified(namespace: String, registryName: String, resourceName: String) : ResourceHandle<T>? {
+    return getHandle(namespace, registryName, resourceName, T::class.java)
   }
 
   override fun toString(): String {
