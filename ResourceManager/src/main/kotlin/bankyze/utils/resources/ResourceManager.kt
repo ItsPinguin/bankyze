@@ -1,9 +1,20 @@
 package bankyze.utils.resources
 
+import com.google.gson.Gson
+import com.google.gson.GsonBuilder
 import java.util.concurrent.ConcurrentHashMap
 
 object ResourceManager : Cleanable {
   private val namespaceMap: MutableMap<String, Namespace> = ConcurrentHashMap()
+  val resourcePathRegex = Regex("(^[a-z0-9]+):([a-z0-9]+)/([a-z0-9|/]+[a-zA-Z0-9]+)$")
+
+  val gson: Gson? by lazy {
+    GsonBuilder()
+      .registerTypeAdapterFactory(WrappedResource.WrappedResourceAdapterFactory())
+      .disableHtmlEscaping()
+      .setPrettyPrinting()
+      .create()
+  }
 
   fun createNamespace(name: String): Namespace {
     if (namespaceMap.containsKey(name)) {
@@ -67,8 +78,7 @@ object ResourceManager : Cleanable {
    * @throws IllegalArgumentException
    */
   fun parseResourcePath(path: String) : Array<String> {
-    val regex = Regex("(^[a-z0-9]+):([a-z0-9]+)/([a-z0-9|/]+[a-zA-Z0-9]+)$")
-    val result = regex.find(path)
+    val result = resourcePathRegex.find(path)
     if (result == null) throw IllegalArgumentException("Path must be of format: 'namespace:registry/resource', was '$path'")
     val namespace = result.groupValues[1]
     val registry = result.groupValues[2]
