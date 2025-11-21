@@ -26,7 +26,7 @@ class Registry<T : Resource> (/*val type: Class<T>, */val registryName: String) 
   }
 
   fun getHandle(resourceName: String) : ResourceHandle<T>? {
-    return resourceMap[resourceName]?.pickup()
+    return resourceMap[resourceName]?.acquire()
   }
 
   fun notifyUnused(handle: ResourceHandle<T>) {

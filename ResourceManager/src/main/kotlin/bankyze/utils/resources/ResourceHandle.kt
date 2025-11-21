@@ -14,7 +14,7 @@ class ResourceHandle<T : Resource> (
     this.resource = resource
   }
 
-  fun pickup() : ResourceHandle<T> {
+  fun acquire() : ResourceHandle<T> {
     usageCount.incrementAndGet()
     return this
   }
@@ -25,4 +25,10 @@ class ResourceHandle<T : Resource> (
       parentRegistry?.notifyUnused(this)
     }
   }
+
+  override fun toString(): String {
+    return "ResourceHandle(resourceName=$resourceName, resource=$resource, usageCount=$usageCount, isPinned=$isPinned)"
+  }
+
+
 }
