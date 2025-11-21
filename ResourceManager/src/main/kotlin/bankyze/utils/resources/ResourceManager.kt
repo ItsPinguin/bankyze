@@ -34,7 +34,7 @@ object ResourceManager : Cleanable {
 
   @Deprecated("Use getHandle() instead")
   operator fun <T : Resource> get(namespace: String, registryName: String, resourceName: String): T? {
-    @Suppress("UNCHECKED_CAST")
+    @Suppress("UNCHECKED_CAST", "DEPRECATION")
     return this.getRegistry<T>(namespace, registryName)?.get(resourceName)
   }
 
@@ -42,7 +42,7 @@ object ResourceManager : Cleanable {
   operator fun <T> get(resourcePath: String) : T? {
     return try {
       val path = parseResourcePath(resourcePath)
-      @Suppress("UNCHECKED_CAST")
+      @Suppress("UNCHECKED_CAST", "DEPRECATION")
       this[path[0], path[1], path[2]] as? T
     } catch (e: IllegalArgumentException) {
       e.printStackTrace()

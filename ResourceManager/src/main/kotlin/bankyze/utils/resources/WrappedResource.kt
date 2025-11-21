@@ -109,6 +109,7 @@ class WrappedResource<T : Resource>(
           }
 
           if (!ResourceManager.resourcePathRegex.matches(path)) {
+            @Suppress("UNCHECKED_CAST")
             return WrappedResource<TypeWrapper<String>>(TypeWrapper(path)) as WrappedResource<T>
           }
 
@@ -124,6 +125,7 @@ class WrappedResource<T : Resource>(
           WrappedResource<T>().let { it.set(inlineResource); return it }
         }
         JsonToken.NUMBER -> {
+          @Suppress("UNCHECKED_CAST")
           return WrappedResource<TypeWrapper<Double>>(TypeWrapper(reader.nextDouble())) as WrappedResource<T>
         }
         JsonToken.NULL -> {
