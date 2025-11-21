@@ -1,14 +1,14 @@
 package bankyze.utils.resources
 
-import com.google.gson.JsonDeserializationContext
-import com.google.gson.JsonDeserializer
-import com.google.gson.JsonElement
-import com.google.gson.JsonSerializationContext
-import com.google.gson.JsonSerializer
-import com.google.gson.annotations.JsonAdapter
-import java.lang.reflect.Type
+import com.google.gson.Gson
+import com.google.gson.TypeAdapter
+import com.google.gson.TypeAdapterFactory
+import com.google.gson.reflect.TypeToken
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import com.google.gson.stream.JsonWriter
+import java.lang.reflect.ParameterizedType
 
-@JsonAdapter(WrappedResource.Adapter::class)
 class WrappedResource<T : Resource>(
   private var value : T? = null,
   @Transient
@@ -54,24 +54,100 @@ class WrappedResource<T : Resource>(
   }
 
   override fun toString(): String {
-    return value.toString()
+    return get().toString()
   }
 
-  class Adapter : JsonDeserializer<WrappedResource<*>>, JsonSerializer<WrappedResource<*>> {
-    override fun deserialize(
-      p0: JsonElement?,
-      p1: Type?,
-      p2: JsonDeserializationContext?
-    ): WrappedResource<*>? {
-      return p0?.asString?.let { WrappedResource<Resource>().setPath(it) }
+  class WrappedResourceAdapterFactory : TypeAdapterFactory {
+
+    override fun <T> create(gson: Gson, type: TypeToken<T>): TypeAdapter<T>? {
+      // We only care about WrappedResource<...> types
+      if (!WrappedResource::class.java.isAssignableFrom(type.rawType)) {
+        return null
+      }
+
+      // Get the generic type argument T (e.g., Item, Armor, etc.)
+      val genericType = type.type as? ParameterizedType
+        ?: throw IllegalStateException("WrappedResource must be parameterized (e.g., WrappedResource<Item>)")
+
+      val resourceType = resolveTypeToClass(genericType.actualTypeArguments[0])
+        ?: throw IllegalStateException("Could not determine generic type T for WrappedResource")
+
+      // Cast the adapter to the expected type and return it
+      @Suppress("UNCHECKED_CAST")
+      return WrappedResourceAdapter(
+        gson,
+        resourceType as Class<Resource>
+      ) as TypeAdapter<T>
     }
 
-    override fun serialize(
-      p0: WrappedResource<*>?,
-      p1: Type?,
-      p2: JsonSerializationContext?
-    ): JsonElement? {
-      return p2?.serialize(p0?.path)
+    private fun resolveTypeToClass(type: java.lang.reflect.Type): Class<*>? {
+      return when (type) {
+        is Class<*> -> type
+        is ParameterizedType -> type.rawType as? Class<*>
+        is java.lang.reflect.WildcardType -> type.upperBounds.firstOrNull() as? Class<*>
+        else -> null
+      }
+    }
+  }
+
+  class WrappedResourceAdapter<T : Resource>
+    (
+    private val gson: Gson,
+    private val resourceType: Class<T> // The type T (e.g., Item.class)
+  ) : TypeAdapter<WrappedResource<T>>() {
+
+    override fun read(reader: JsonReader): WrappedResource<T> {
+      val wrapped = WrappedResource<T>()
+
+      when (reader.peek()) {
+        JsonToken.STRING -> {
+          val path = reader.nextString()
+
+
+          if (path.isEmpty()) {
+            return wrapped
+          }
+
+          if (!ResourceManager.resourcePathRegex.matches(path)) {
+            return WrappedResource<TypeWrapper<String>>(TypeWrapper(path)) as WrappedResource<T>
+          }
+
+          val handle = ResourceManager.getHandle(path, resourceType)
+          handle?.acquire()
+
+          wrapped.handle = handle
+          wrapped.path = path
+          return wrapped
+        }
+        JsonToken.BEGIN_OBJECT -> {
+          val inlineResource = gson.fromJson<T>(reader, resourceType)
+          WrappedResource<T>().let { it.set(inlineResource); return it }
+        }
+        JsonToken.NUMBER -> {
+          return WrappedResource<TypeWrapper<Double>>(TypeWrapper(reader.nextDouble())) as WrappedResource<T>
+        }
+        JsonToken.NULL -> {
+          reader.nextNull()
+        }
+        else -> {
+          reader.skipValue()
+        }
+      }
+      return wrapped
+    }
+
+    override fun write(writer: JsonWriter, value: WrappedResource<T>?) {
+      if (value?.handle != null) {
+        writer.jsonValue(gson.toJson(value.path))
+      } else if (value?.value != null) {
+        if (value.value is TypeWrapper<*>) {
+          writer.jsonValue(gson.toJson((value.value as TypeWrapper<*>).value))
+        } else {
+          writer.jsonValue(gson.toJson(value.value))
+        }
+      } else {
+        writer.nullValue()
+      }
     }
   }
 }
